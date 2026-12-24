@@ -1,0 +1,60 @@
+{
+  "me": {
+    "tv": 5,
+    "movies": 8,
+    "tvsports": 3,
+    "gender": "female",
+    "field_group": "other",
+    "race": "european/caucasian-american",
+    "sports": 7,
+    "exercise": 8,
+    "dining": 6,
+    "museums": 9,
+    "art": 7,
+    "hiking": 5,
+    "gaming": 3,
+    "clubbing": 4,
+    "reading": 8,
+    "theater": 6,
+    "concerts": 9,
+    "music": 8,
+    "shopping": 4,
+    "yoga": 2
+  },
+  "partner": {
+    "tv": 6,
+    "movies": 7,
+    "tvsports": 5,
+    "race": "european/caucasian-american",
+    "sports": 8,
+    "exercise": 7,
+    "dining": 8,
+    "museums": 8,
+    "art": 9,
+    "hiking": 4,
+    "gaming": 2,
+    "clubbing": 6,
+    "reading": 7,
+    "theater": 5,
+    "concerts": 8,
+    "music": 9,
+    "shopping": 6,
+    "yoga": 3
+  },
+  "my_scores": {
+    "attractive": 7,
+    "sincere": 7,
+    "intelligence": 9,
+    "funny": 8,
+    "ambition": 6,
+    "shared_interests": 7
+  },
+  "partner_scores": {
+    "attractive": 8,
+    "sincere": 7,
+    "intelligence": 8,
+    "funny": 7,
+    "ambition": 7,
+    "shared_interests": 6
+  }
+}
