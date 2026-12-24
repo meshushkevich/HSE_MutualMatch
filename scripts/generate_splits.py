@@ -152,7 +152,7 @@ def _load_data() -> pd.DataFrame:
 
 
 def _field_group(field: str | float) -> str:
-    if pd.isna(field):
+    if not isinstance(field, str):
         return "unknown"
 
     normalized = field.lower()
