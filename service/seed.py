@@ -45,10 +45,20 @@ def main() -> None:
     parser.add_argument(
         "--limit", type=int, default=20, help="Сколько разных наборов интересов взять"
     )
+    parser.add_argument("--if-needed", action="store_true")
     args = parser.parse_args()
     if args.limit < 1:
         parser.error("--limit должен быть положительным")
     with Session(engine) as db:
+        if (
+            args.if_needed
+            and db.scalar(
+                select(User.id).where(User.username.startswith("demo_", autoescape=True)).limit(1)
+            )
+            is not None
+        ):
+            print("Демоанкеты уже загружены")
+            return
         count = import_profiles(db, _load_data(), args.limit)
     print(f"Добавлено анкет: {count}")
 

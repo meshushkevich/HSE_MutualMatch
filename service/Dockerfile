@@ -16,7 +16,10 @@ WORKDIR /service/service
 
 COPY service/migrations/ migrations/
 COPY service/alembic.ini service/seed.py ./
+COPY service/ui.py ./
+COPY service/examples/pair.json examples/
+COPY service/.streamlit/ .streamlit/
 USER api
-EXPOSE 8000
+EXPOSE 8000 8501
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
-CMD ["sh", "-c", "alembic upgrade head && python seed.py --limit 100 && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]

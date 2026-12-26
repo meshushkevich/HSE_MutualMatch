@@ -1,0 +1,293 @@
+"""Запуск из service: streamlit run ui.py."""
+
+import json
+import os
+from pathlib import Path
+from typing import Any, get_args
+
+import httpx
+import streamlit as st
+from app.schemas import Race, Study
+
+API = os.getenv("API_URL", "http://127.0.0.1:8000").rstrip("/")
+INTERESTS = {
+    "tv": "ТВ",
+    "movies": "Кино",
+    "tvsports": "Спортивные трансляции",
+    "sports": "Спорт",
+    "exercise": "Тренировки",
+    "hiking": "Походы",
+    "yoga": "Йога",
+    "museums": "Музеи",
+    "art": "Искусство",
+    "theater": "Театр",
+    "concerts": "Концерты",
+    "music": "Музыка",
+    "dining": "Рестораны",
+    "gaming": "Игры",
+    "clubbing": "Клубы",
+    "reading": "Чтение",
+    "shopping": "Шопинг",
+}
+SCORES = {
+    "attractive": "Привлекательность",
+    "sincere": "Искренность",
+    "intelligence": "Интеллект",
+    "funny": "Чувство юмора",
+    "ambition": "Амбициозность",
+    "shared_interests": "Общие интересы",
+}
+STUDIES = dict(
+    zip(
+        get_args(Study),
+        [
+            "Общество и право",
+            "Экономика и бизнес",
+            "Гуманитарные науки и искусство",
+            "Образование",
+            "Естественные науки",
+            "Техника и математика",
+            "Медицина",
+            "Другое",
+            "Не указано",
+        ],
+        strict=True,
+    )
+)
+state = st.session_state
+
+
+def logout() -> None:
+    state.clear()
+    st.rerun()
+
+
+def api(method: str, path: str, body: object = None) -> Any:
+    headers = {"Authorization": f"Bearer {state.token}"} if "token" in state else {}
+    try:
+        response = httpx.request(method, API + path, json=body, headers=headers, timeout=15)
+    except httpx.RequestError:
+        st.error("Не удалось связаться с FastAPI. Проверь запуск сервера и обнови страницу.")
+        st.stop()
+    if response.status_code == 401 and "token" in state:
+        state.clear()
+        state.notice = "Сессия истекла. Войди ещё раз."
+        st.rerun()
+    if response.is_error:
+        try:
+            detail = response.json().get("detail")
+        except ValueError:
+            detail = None
+        if isinstance(detail, list):
+            detail = "Проверь анкету, логин и длину пароля (8–128 символов)."
+        st.error(detail or f"Ошибка сервера ({response.status_code})")
+        st.stop()
+    return response.json()
+
+
+def profile_fields(profile: dict[str, Any]) -> dict[str, Any]:
+    st.subheader("Мои интересы")
+    st.caption("0 — совсем не интересует · 10 — очень нравится")
+    cols = st.columns(3)
+    values: dict[str, Any] = {}
+    for i, (key, title) in enumerate(INTERESTS.items()):
+        default = profile.get(key, 5)
+        values[key] = cols[i % 3].number_input(title, 0, 10, value=default, step=1, key="my_" + key)
+    with st.expander("Дополнительные сведения для прогноза"):
+        fields = list(STUDIES)
+        values["field_group"] = st.selectbox(
+            "Направление обучения",
+            fields,
+            index=fields.index(profile.get("field_group", "unknown")),
+            format_func=lambda field: STUDIES[field],
+        )
+        genders = {"": "Не указано", "female": "Женский", "male": "Мужской"}
+        values["gender"] = st.selectbox(
+            "Пол",
+            list(genders),
+            index=list(genders).index(profile.get("gender") or ""),
+            format_func=lambda gender: genders[gender],
+        )
+        values["gender"] = values["gender"] or None
+        races = [None, *get_args(Race)]
+        values["race"] = st.selectbox(
+            "Этническая категория из датасета",
+            races,
+            index=races.index(profile.get("race")),
+            format_func=lambda v: v or "Не указано",
+        )
+    return values
+
+
+def auth() -> None:
+    st.title("MutualMatch")
+    st.write("Найди людей с похожими интересами. После знакомства вы сможете оценить встречу.")
+    register = (
+        st.radio("Аккаунт", ["Вход", "Регистрация"], horizontal=True, label_visibility="collapsed")
+        == "Регистрация"
+    )
+    with st.form("auth"):
+        name = st.text_input("Логин", max_chars=32)
+        password = st.text_input("Пароль", type="password", max_chars=128)
+        if register:
+            st.caption("Логин от 3 символов (A–Z, a–z, цифры, _). Пароль от 8 символов.")
+            profile = profile_fields({})
+        submit = st.form_submit_button("Создать аккаунт" if register else "Войти", type="primary")
+    if submit:
+        credentials = {"username": name.strip(), "password": password}
+        if register:
+            api("POST", "/auth/register", {**credentials, "profile": profile})
+        state.token = api("POST", "/auth/login", credentials)["access_token"]
+        st.rerun()
+
+
+def ratings(prefix: str, defaults: dict[str, int]) -> dict[str, int]:
+    cols = st.columns(2)
+    return {
+        k: cols[i % 2].slider(title, 0, 10, defaults.get(k, 5), key=f"{prefix}_{k}")
+        for i, (k, title) in enumerate(SCORES.items())
+    }
+
+
+def show_prediction(body: object) -> None:
+    result = api("POST", "/forward", body)
+    st.success(f"Прогноз сохранён в истории · вероятность мэтча {result['probability']:.1%}")
+    st.caption("Учебная оценка по данным Speed Dating. Она описывает решение после встречи.")
+
+
+def recommendations(me: dict[str, Any]) -> None:
+    st.title("Знакомства")
+    st.caption("Порядок анкет зависит от сходства интересов. Прогноз появится после двух оценок.")
+    people = api("GET", "/recommendations?limit=100")
+    if not people:
+        st.info("Пока нет других анкет. Зарегистрируй второй аккаунт или запусти seed.py.")
+        return
+    by_id = {p["partner_id"]: p for p in people}
+
+    def label(uid: int) -> str:
+        p = by_id[uid]
+        return f"{p['username']}  ·  {p['similarity']:.0%} сходства"
+
+    uid = st.selectbox("Кандидаты", list(by_id), format_func=label)
+    person = by_id[uid]
+    other = person["interests"]
+    common = [k for k in INTERESTS if other[k] is not None and me["profile"].get(k) is not None]
+    with st.container(border=True):
+        st.subheader(person["username"])
+        a, b, c = st.columns(3)
+        a.metric("Сходство", f"{person['similarity']:.1%}")
+        b.metric("Сравнили интересов", len(common))
+        prob = person["probability"]
+        c.metric("Вероятность мэтча", "—" if prob is None else f"{prob:.1%}")
+        top = [INTERESTS[k] for k in common if min(me["profile"][k], other[k]) >= 7]
+        if top:
+            st.write("**Вам обоим нравится** · " + " · ".join(top))
+        with st.expander("Сравнить интересы"):
+            st.dataframe(
+                [
+                    {"Интерес": INTERESTS[k], "Я": me["profile"][k], "Партнёр": other[k]}
+                    for k in common
+                ],
+                hide_index=True,
+            )
+        if prob is not None and st.button("Сохранить прогноз", type="primary"):
+            show_prediction({"partner_id": uid})
+    if person["username"].startswith("demo_"):
+        st.info("Демоанкета не ответит на оценку. Для примера с двумя оценками открой «Прогноз».")
+    elif person["rated_by_me"] and prob is None:
+        st.info("Оценка сохранена. Ждём встречную оценку.")
+    with st.expander("Изменить оценку" if person["rated_by_me"] else "Оценить после встречи"):
+        with st.form(f"rate{uid}"):
+            st.caption("При сохранении заменяются все шесть оценок.")
+            scores = ratings(f"rate{uid}", {})
+            save = st.form_submit_button("Сохранить оценку")
+        if save:
+            api("PUT", f"/ratings/{uid}", scores)
+            state.notice = "Оценка сохранена"
+            st.rerun()
+
+
+def demo() -> None:
+    st.title("Прогноз для примера")
+    st.write(
+        "Две вымышленные анкеты из примера проекта. Измени оценки и посмотри, как меняется прогноз."
+    )
+    pair = json.loads(Path(__file__).with_name("examples").joinpath("pair.json").read_text())
+    with st.expander("Показать анкеты"):
+        st.json({"Первый участник": pair["me"], "Второй участник": pair["partner"]})
+    with st.form("demo"):
+        for key, title in [
+            ("my_scores", "Первый оценивает второго"),
+            ("partner_scores", "Второй оценивает первого"),
+        ]:
+            st.subheader(title)
+            pair[key] = ratings(key, pair[key])
+        submit = st.form_submit_button("Рассчитать и сохранить", type="primary")
+    if submit:
+        show_prediction(pair)
+
+
+def history() -> None:
+    st.title("История прогнозов")
+    page = int(st.number_input("Страница", min_value=1, value=1))
+    rows = api("GET", f"/history?limit=20&offset={(page - 1) * 20}")
+    if not rows:
+        st.info("На этой странице пока нет записей.")
+        return
+    st.dataframe(
+        [
+            {
+                "Дата (UTC)": r["created_at"][:16].replace("T", " "),
+                "Пара": f"Участник №{r['partner_id']}" if r["partner_id"] else "Пример",
+                "Вероятность": f"{r['probability']:.1%}",
+                "Модель": r["model_version"],
+            }
+            for r in rows
+        ],
+        hide_index=True,
+    )
+    confirm = st.checkbox("Подтверждаю удаление всех моих прогнозов на всех страницах")
+    if confirm and st.button("Удалить историю"):
+        api("DELETE", "/history")
+        st.rerun()
+
+
+def main() -> None:
+    st.set_page_config(page_title="MutualMatch", page_icon="💗")
+    if "notice" in state:
+        st.info(state.pop("notice"))
+    if "token" not in state:
+        auth()
+        return
+    me = api("GET", "/me")
+    with st.sidebar:
+        st.title("MutualMatch")
+        st.caption(f"@{me['username']} · №{me['id']}")
+        page = st.radio("Меню", ["Знакомства", "Моя анкета", "Прогноз", "История", "О сервисе"])
+        if st.button("Обновить"):
+            st.rerun()
+        if st.button("Выйти"):
+            logout()
+    if page == "Знакомства":
+        recommendations(me)
+    elif page == "Моя анкета":
+        with st.form("edit"):
+            updated = profile_fields(me["profile"])
+            save = st.form_submit_button("Сохранить анкету", type="primary")
+        if save:
+            api("PUT", "/me", updated)
+            st.success("Анкета обновлена")
+    elif page == "Прогноз":
+        demo()
+    elif page == "История":
+        history()
+    else:
+        st.title("О сервисе")
+        info = api("GET", "/info")
+        st.write(info["description"], info["limitations"])
+        st.caption(f"{info['model']} · {info['features']} признаков · {info['version']}")
+        st.subheader("Статистика API")
+        st.json(api("GET", "/stats"))
+
+
+main()
