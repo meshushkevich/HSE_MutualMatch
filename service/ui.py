@@ -9,7 +9,11 @@ import httpx
 import streamlit as st
 from app.schemas import Race, Study
 
-API = os.getenv("API_URL", "http://127.0.0.1:8000").rstrip("/")
+# Keep local runs local. Only this Community Cloud checkout defaults to the hosted API.
+CLOUD_UI = Path("/mount/src/hse_mutualmatch/service/ui.py")
+CLOUD_API = "https://bba46tio1lksim542tmh.containers.yandexcloud.net"
+DEFAULT_API = CLOUD_API if Path(__file__).resolve() == CLOUD_UI else "http://127.0.0.1:8000"
+API = os.getenv("API_URL", DEFAULT_API).rstrip("/")
 INTERESTS = {
     "tv": "ТВ",
     "movies": "Кино",
@@ -65,7 +69,9 @@ def logout() -> None:
 def api(method: str, path: str, body: object = None) -> Any:
     headers = {"Authorization": f"Bearer {state.token}"} if "token" in state else {}
     try:
-        response = httpx.request(method, API + path, json=body, headers=headers, timeout=15)
+        response = httpx.request(
+            method, API + path, json=body, headers=headers, timeout=httpx.Timeout(35, connect=10)
+        )
     except httpx.RequestError:
         st.error("Не удалось связаться с FastAPI. Проверь запуск сервера и обнови страницу.")
         st.stop()
