@@ -5,7 +5,7 @@ import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 from fastapi import Depends, HTTPException
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.security import APIKeyHeader, HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
@@ -16,6 +16,12 @@ from app.schemas import Credentials, Registration, Token
 hasher = PasswordHasher()
 bearer = HTTPBearer(
     auto_error=False, description="Вставьте access_token из POST /auth/login без префикса Bearer."
+)
+cloud_jwt = APIKeyHeader(
+    name="X-MutualMatch-Token",
+    scheme_name="MutualMatchJWT",
+    auto_error=False,
+    description="Для Yandex Cloud вставьте access_token без префикса Bearer.",
 )
 secret = settings.jwt_secret.get_secret_value()
 
@@ -57,13 +63,18 @@ def login(db: DB, data: Credentials) -> Token:
 
 
 def current_user(
-    db: DB, auth: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]
+    db: DB,
+    auth: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+    cloud_token: Annotated[str | None, Depends(cloud_jwt)],
 ) -> User:
-    if auth is None:
+    if auth is not None and cloud_token is not None:
+        raise unauthorized()
+    token = auth.credentials if auth is not None else cloud_token
+    if not token:
         raise unauthorized()
     try:
         claims = jwt.decode(
-            auth.credentials, secret, algorithms=["HS256"], options={"require": ["exp", "sub"]}
+            token, secret, algorithms=["HS256"], options={"require": ["exp", "sub"]}
         )
         user_id = int(claims["sub"])
     except (jwt.InvalidTokenError, ValueError, TypeError) as exc:

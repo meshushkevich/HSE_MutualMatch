@@ -67,7 +67,12 @@ def logout() -> None:
 
 
 def api(method: str, path: str, body: object = None) -> Any:
-    headers = {"Authorization": f"Bearer {state.token}"} if "token" in state else {}
+    headers = {}
+    if "token" in state:
+        if API == CLOUD_API:
+            headers["X-MutualMatch-Token"] = state.token
+        else:
+            headers["Authorization"] = f"Bearer {state.token}"
     try:
         response = httpx.request(
             method, API + path, json=body, headers=headers, timeout=httpx.Timeout(35, connect=10)

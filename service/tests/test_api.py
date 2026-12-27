@@ -42,6 +42,14 @@ def test_protected(client: TestClient) -> None:
     assert client.get("/me", headers={"Authorization": f"Bearer {expired}"}).status_code == 401
 
 
+def test_cloud_jwt(client: TestClient) -> None:
+    uid, auth = signup(client)
+    header = {"X-MutualMatch-Token": auth["Authorization"].removeprefix("Bearer ")}
+    assert client.get("/me", headers=header).json()["id"] == uid
+    assert client.get("/me", headers={"X-MutualMatch-Token": "invalid"}).status_code == 401
+    assert client.get("/me", headers={**auth, **header}).status_code == 401
+
+
 def test_validation(client: TestClient) -> None:
     uid, auth = signup(client)
     invalid = {**pair, "me": {**pair["me"], "tv": 11}}
