@@ -15,7 +15,11 @@ app = FastAPI(
     description="""
 1. Создайте анкету через **POST /auth/register**.
 2. Передайте логин и пароль в **POST /auth/login**.
-3. Нажмите **Authorize** и вставьте значение access_token.
+3. Нажмите **Authorize** и выберите только одну схему. Вставьте `access_token` без префикса
+   `Bearer`, подтвердите вход и закройте окно.
+   - **Yandex Cloud** — выберите **MutualMatchJWT**. Swagger передаст токен в заголовке
+     `X-MutualMatch-Token`. Заголовок `Authorization` в облаке используется для Yandex IAM.
+   - **Локальный запуск** — выберите **HTTPBearer**. Swagger добавит `Bearer` автоматически.
 4. Для прогноза откройте **POST /forward**. Для подбора начните с **GET /recommendations**.
 """,
 )

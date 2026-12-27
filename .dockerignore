@@ -1,0 +1,16 @@
+# Include only files required by service/Dockerfile.
+**
+!pyproject.toml
+!README.md
+!scripts/generate_splits.py
+!service/mutualmatch.py
+!service/app/**/*.py
+!service/app/mutualmatch.pkl
+!service/migrations/**/*.py
+!service/alembic.ini
+!service/seed.py
+!service/ui.py
+!service/examples/pair.json
+!service/.streamlit/config.toml
+!service/.streamlit/design.css
+!service/.streamlit/hero.html

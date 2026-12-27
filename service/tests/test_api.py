@@ -27,6 +27,10 @@ def test_public(client: TestClient) -> None:
     assert client.get("/docs").status_code == 200
     schema = client.get("/openapi.json").json()
     assert schema["paths"]["/forward"]["post"]["security"]
+    schemes = schema["components"]["securitySchemes"]
+    assert schemes["MutualMatchJWT"]["name"] == "X-MutualMatch-Token"
+    assert schemes["HTTPBearer"]["scheme"] == "bearer"
+    assert {"MutualMatchJWT": []} in schema["paths"]["/me"]["get"]["security"]
 
 
 def test_protected(client: TestClient) -> None:

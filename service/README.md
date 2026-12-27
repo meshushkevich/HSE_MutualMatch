@@ -85,6 +85,18 @@ python train.py
 
 После переобучения перезапустите локальный API. Для Docker остановите старый контейнер, пересоберите образ и запустите его заново. При работе с PostgreSQL это делает повторный запуск `sh run.sh` после остановки API.
 
+## Авторизация в Swagger UI
+
+Создайте анкету через `POST /auth/register`, затем вызовите `POST /auth/login`.
+Скопируйте значение `access_token`. Нажмите **Authorize**, выберите только одну схему
+и вставьте токен без кавычек и префикса `Bearer`. Подтвердите вход и проверьте `GET /me`.
+
+- В [Swagger UI Yandex Cloud](https://bba46tio1lksim542tmh.containers.yandexcloud.net/docs)
+  выберите **MutualMatchJWT**. Для curl используйте `-H "X-MutualMatch-Token: $TOKEN"`.
+  Заголовок `Authorization` в облаке обрабатывает Yandex IAM.
+- В [локальном Swagger UI](http://127.0.0.1:8000/docs) выберите **HTTPBearer**.
+  Swagger самостоятельно добавит префикс `Bearer`.
+
 ## Первый прогноз через curl
 
 Выполните команды из корня проекта в одном окне Bash. Логин и пароль для демонстрации генерируются заново при каждом запуске.
@@ -147,6 +159,7 @@ curl -fsS "$API/stats"
 | GET /health | нет | Готовность сервиса |
 | GET /stats | нет | Число запросов, ошибок и время ответа |
 | POST /auth/register | нет | Создание пользователя с анкетой, код 201 |
+| POST /auth/signup | нет | Регистрация с выдачей JWT, анкеты и первых рекомендаций |
 | POST /auth/login | нет | Получение JWT |
 | GET /me, PUT /me | да | Чтение и замена своей анкеты |
 | GET /recommendations | да | Подбор других участников, limit от 1 до 100 |

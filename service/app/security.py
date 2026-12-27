@@ -15,7 +15,8 @@ from app.schemas import Credentials, Registration, Token
 
 hasher = PasswordHasher()
 bearer = HTTPBearer(
-    auto_error=False, description="Вставьте access_token из POST /auth/login без префикса Bearer."
+    auto_error=False,
+    description="Локально вставьте access_token из POST /auth/login без префикса Bearer.",
 )
 cloud_jwt = APIKeyHeader(
     name="X-MutualMatch-Token",
