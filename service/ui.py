@@ -227,7 +227,7 @@ def recommendations(me: dict[str, Any], people: list[dict[str, Any]] | None) -> 
     if people is None:
         people = api("GET", "/recommendations?limit=100")
     if not people:
-        st.info("Ты здесь первым! Когда появятся новые анкеты, нажми «Обновить».")
+        st.info("Пока нет других анкет. Нажми «Обновить», когда появятся новые участники.")
         return
     by_id = {p["partner_id"]: p for p in people}
 
@@ -268,9 +268,7 @@ def recommendations(me: dict[str, Any], people: list[dict[str, Any]] | None) -> 
             st.html("".join(rows))
         if prob is not None and st.button("Сохранить прогноз", type="primary"):
             show_prediction({"partner_id": uid})
-    if person["username"].startswith("demo_"):
-        st.info("Демоанкета не ответит на оценку. Для примера с двумя оценками открой «Прогноз».")
-    elif person["rated_by_me"] and prob is None:
+    if person["rated_by_me"] and prob is None:
         st.info("Оценка сохранена. Ждём встречную оценку.")
     with st.expander("Изменить оценку" if person["rated_by_me"] else "Оценить после встречи"):
         with st.form(f"rate{uid}"):

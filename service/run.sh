@@ -59,8 +59,6 @@ if [ "$ready" != true ]; then
     docker logs mutualmatch-api
     exit 1
 fi
-docker exec mutualmatch-api python seed.py --if-needed --limit 20 || \
-    echo "Не удалось загрузить демоанкеты. Можно создать пользователей вручную."
 echo "MutualMatch: http://localhost:8501"
 docker run --rm --name mutualmatch-ui --network mutualmatch-net \
     -p 127.0.0.1:8501:8501 -e API_URL=http://mutualmatch-api:8000 \
