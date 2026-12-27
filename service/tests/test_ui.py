@@ -7,8 +7,11 @@ from streamlit.testing.v1 import AppTest
 
 
 def test_ui(client: TestClient) -> None:
+    calls = []
+
     def request(method: str, url: str, **kwargs: Any) -> Any:
         kwargs.pop("timeout")
+        calls.append(url.split("/", 3)[3])
         return client.request(method, "/" + url.split("/", 3)[3], **kwargs)
 
     with patch("httpx.request", request):
@@ -21,6 +24,7 @@ def test_ui(client: TestClient) -> None:
         ui.text_input[1].input("test_password")
         ui.button[0].click().run()
         assert not ui.exception and not ui.error
+        assert calls == ["auth/signup"]
         ui.sidebar.radio[0].set_value("Моя анкета").run()
         assert len(ui.number_input) == 17
         ui.sidebar.radio[0].set_value("Прогноз").run()

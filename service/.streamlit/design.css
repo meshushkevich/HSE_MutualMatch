@@ -1,0 +1,72 @@
+/* MutualMatch — cream paper, ink and coral */
+.stApp {
+  --ink:#29213d; --berry:#b33456; --paper:#fffdfa; --line:#e9dfe1;
+  color-scheme: light; color:var(--ink);
+  background:radial-gradient(ellipse at top right,#ffe3dc80,transparent 48%),#faf7f3;
+}
+.stApp [data-testid="stHeader"] {background:transparent}
+.stApp .block-container {max-width:1090px;padding:3.8rem 2.5rem 4rem}
+.stApp [data-testid="stSidebar"] {background:#f2edf6;border-right:1px solid #e7dfea}
+.stApp :is(h1,h2,h3) {color:var(--ink);letter-spacing:-.045em;line-height:1.12}
+.stApp h1 {font-size:clamp(2rem,4vw,3.2rem);font-weight:750}
+.stApp [data-testid="stForm"],.stApp [data-testid="stVerticalBlockBorderWrapper"]>div:has(>div.st-key-match) {
+  background:var(--paper);border:1px solid var(--line);border-radius:24px;
+  padding:clamp(18px,3vw,32px);box-shadow:0 8px 32px #35233806;
+}
+.stApp [data-baseweb="input"],.stApp [data-baseweb="select"]>div {
+  background:#f8f5f3;color:var(--ink);border-radius:12px;border-color:#e9dfe1;
+}
+.stApp [data-baseweb="input"] input {color:var(--ink);min-height:44px}
+.stApp [data-testid="stWidgetLabel"] p {color:var(--ink);font-weight:550}
+.stApp button[kind] {border-radius:12px;min-height:42px}
+.stApp button[kind*="primary" i] {background:#b33456;color:white;border:0;min-height:48px}
+.stApp button[kind*="primary" i]:hover {background:#902540;box-shadow:0 4px 14px #b3345625}
+.stApp [data-testid="stFormSubmitButton"] button {width:100%}
+.stApp [data-testid="stRadio"] [role="radiogroup"] {gap:6px}
+.stApp [data-testid="stRadio"] label:has(input[type="radio"]) {
+  margin:0;padding:10px 18px;border-radius:12px;color:#635970;background:#eee9ef;
+}
+.stApp [data-testid="stRadio"] label:has(input:checked) {background:var(--ink);color:white}
+.stApp [data-testid="stRadio"] label:has(input:checked) p {color:white}
+.stApp [data-testid="stRadio"] label:has(input[type="radio"])>div:first-child {
+  position:absolute;opacity:0;width:1px;height:1px;
+}
+.stApp [data-testid="stRadio"] label:focus-within {outline:2px solid #b33456;outline-offset:2px}
+.stApp [data-testid="stSidebar"] [role="radiogroup"] label {width:100%;padding:14px}
+.stApp [data-testid="stMetric"] {background:#faf4ee;border-radius:16px;padding:14px}
+.stApp [data-testid="stMetricValue"] {color:var(--ink);font-weight:650}
+.mm-logo {display:flex;gap:9px;align-items:center;font-size:22px;letter-spacing:-1px;font-weight:800;color:#29213d}
+.mm-mark {width:34px;height:34px;background:#b33456;border-radius:12px;color:#fff;
+  display:grid;place-content:center;transform:rotate(-8deg);font-size:20px}
+.mm-hero {background:#332646;color:#fff8ee;border-radius:30px;overflow:hidden;
+  padding:clamp(24px,4vw,46px) clamp(24px,4vw,46px) 0;position:relative}
+.mm-hero strong {display:block;font:normal clamp(38px,4.8vw,64px)/1.04 Georgia,serif;letter-spacing:-2px}
+.mm-hero em {color:#ffb69e}
+.mm-hero p {font-size:16px;line-height:1.5;color:#ede5fa;margin:20px 0 0;max-width:350px}
+.mm-hero svg {display:block;width:100%;margin-top:12px}
+.mm-tag {color:#a33150;letter-spacing:1.8px;font-size:11px;font-weight:750;text-transform:uppercase}
+.mm-title {color:#29213d;font-size:30px;letter-spacing:-1px;line-height:1.2;font-weight:720;margin:6px 0}
+.mm-copy {font-size:15px;color:#685d73;line-height:1.5}
+.mm-match {display:flex;gap:18px;align-items:center;justify-content:space-between;
+  background:linear-gradient(115deg,#362747,#4f3867);color:#fff9ef;padding:24px;border-radius:22px}
+.mm-match .mm-tag {color:#ffd0b8}
+.mm-name {font-size:clamp(18px,3vw,30px);font-weight:700;overflow-wrap:anywhere;letter-spacing:-.5px}
+.mm-match small {color:#eadff0}
+.mm-ring {flex:none;display:grid;place-content:center;width:98px;aspect-ratio:1;
+  border-radius:50%;background:conic-gradient(#ffb299 var(--score),#695479 0)}
+.mm-ring b {display:grid;place-content:center;width:84px;aspect-ratio:1;background:#453257;
+  color:#fff;border-radius:50%;font-size:22px}
+.mm-chip {display:inline-block;border-radius:30px;background:#fae2da;color:#86334d;
+  padding:6px 14px;font-size:14px;margin:4px 5px 0 0}
+.mm-bars {display:grid;grid-template-columns:minmax(90px,1fr) 2fr 52px;gap:12px;align-items:center;
+  padding:9px 0;border-bottom:1px solid #eadfe4;font-size:14px;color:#443550}
+.mm-bars i {display:block;height:6px;border-radius:6px;margin:4px 0}
+@media(max-width:700px) {
+  .stApp .block-container {padding:3.5rem 1rem 3rem}
+  .mm-hero {padding:22px;border-radius:20px}
+  .mm-hero strong {font-size:34px;max-width:68%}
+  .mm-hero p {font-size:14px;margin:10px 0 0;max-width:70%}
+  .mm-hero svg {width:34%;position:absolute;right:-2%;bottom:0}
+  .mm-ring {width:76px}.mm-ring b {width:64px;font-size:18px}
+  .mm-match {padding:18px;gap:10px}
+}
