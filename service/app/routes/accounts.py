@@ -1,8 +1,8 @@
 from fastapi import APIRouter
 
-from app import security
+from app import matching, security
 from app.db import DB, User
-from app.schemas import Account, Credentials, Error, Profile, Registration, Token
+from app.schemas import Account, Credentials, Error, Profile, Registration, SignupSession, Token
 from app.security import CurrentUser
 
 router = APIRouter(tags=["Аккаунт"])
@@ -19,7 +19,21 @@ def account(user: User) -> Account:
     responses={400: {"model": Error}},
 )
 def register(data: Registration, db: DB) -> Account:
-    return account(security.register(db, data))
+    user = security.create_user(db, data)
+    db.commit()
+    return account(user)
+
+
+@router.post("/auth/signup", status_code=201, summary="Создать аккаунт и открыть знакомства")
+def signup(data: Registration, db: DB) -> SignupSession:
+    user = security.create_user(db, data)
+    session = SignupSession(
+        account=account(user),
+        token=security.issue_token(user),
+        recommendations=matching.recommendations(db, user, limit=100),
+    )
+    db.commit()
+    return session
 
 
 @router.post("/auth/login", summary="Получить JWT", responses={401: {"model": Error}})

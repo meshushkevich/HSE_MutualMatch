@@ -150,3 +150,22 @@ def test_similarity() -> None:
     for name in INTEREST_COLUMNS:
         changed = full.model_copy(update={name: 0})
         assert similarity(full, changed) == (round(1 - 5 / 170, 4), 17)
+
+
+def test_signup_session(client: TestClient) -> None:
+    signup(client)
+    body = {
+        "username": secrets.token_hex(6),
+        "password": secrets.token_hex(16),
+        "profile": pair["me"],
+    }
+    response = client.post("/auth/signup", json=body)
+    assert response.status_code == 201
+    data = response.json()
+    assert "password" not in response.text
+    headers = {"X-MutualMatch-Token": data["token"]["access_token"]}
+    assert data["account"] == client.get("/me", headers=headers).json()
+    assert (
+        data["recommendations"] == client.get("/recommendations?limit=100", headers=headers).json()
+    )
+    assert client.post("/auth/signup", json=body).status_code == 400

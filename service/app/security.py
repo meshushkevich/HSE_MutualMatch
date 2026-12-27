@@ -26,7 +26,7 @@ cloud_jwt = APIKeyHeader(
 secret = settings.jwt_secret.get_secret_value()
 
 
-def register(db: DB, data: Registration) -> User:
+def create_user(db: DB, data: Registration) -> User:
     user = User(
         username=data.username,
         password_hash=hasher.hash(data.password.get_secret_value()),
@@ -34,7 +34,7 @@ def register(db: DB, data: Registration) -> User:
     )
     db.add(user)
     try:
-        db.commit()
+        db.flush()
     except IntegrityError as exc:
         db.rollback()
         raise HTTPException(400, "Логин уже занят") from exc
@@ -55,6 +55,10 @@ def login(db: DB, data: Credentials) -> Token:
         hasher.verify(user.password_hash, data.password.get_secret_value())
     except VerifyMismatchError as exc:
         raise unauthorized() from exc
+    return issue_token(user)
+
+
+def issue_token(user: User) -> Token:
     lifetime = timedelta(minutes=settings.token_minutes)
     token = jwt.encode(
         {"sub": str(user.id), "exp": datetime.now(UTC) + lifetime}, secret, algorithm="HS256"
