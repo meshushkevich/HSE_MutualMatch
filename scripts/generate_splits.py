@@ -8,15 +8,28 @@ from urllib.request import urlopen
 
 import pandas as pd
 
-
 DATA_URL = "https://datahub.io/core/speed-dating/_r/-/data/speed-dating.csv"
 DATA_FILENAME = "speed-dating.csv"
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 INTEREST_COLUMNS = (
-    "sports", "tvsports", "exercise", "dining", "museums", "art", "hiking",
-    "gaming", "clubbing", "reading", "tv", "theater", "movies", "concerts",
-    "music", "shopping", "yoga",
+    "sports",
+    "tvsports",
+    "exercise",
+    "dining",
+    "museums",
+    "art",
+    "hiking",
+    "gaming",
+    "clubbing",
+    "reading",
+    "tv",
+    "theater",
+    "movies",
+    "concerts",
+    "music",
+    "shopping",
+    "yoga",
 )
 
 FEATURE_COLUMNS = (
@@ -152,7 +165,7 @@ def _load_data() -> pd.DataFrame:
 
 
 def _field_group(field: str | float) -> str:
-    if pd.isna(field):
+    if not isinstance(field, str):
         return "unknown"
 
     normalized = field.lower()
@@ -165,8 +178,11 @@ def _field_group(field: str | float) -> str:
 def _partner_rows(data: pd.DataFrame) -> pd.Series:
     keys = ["wave", "interests_correlate", "samerace", "d_age"]
     keys.extend(column for pair in MIRROR_COLUMNS for column in pair)
-    swaps = {source: target for left, right in MIRROR_COLUMNS
-             for source, target in ((left, right), (right, left))}
+    swaps = {
+        source: target
+        for left, right in MIRROR_COLUMNS
+        for source, target in ((left, right), (right, left))
+    }
     rows = data[keys].assign(row_id=data.index)
     mirrored = rows.rename(columns={**swaps, "row_id": "partner_id"})
     candidates = rows.merge(mirrored, on=keys)
